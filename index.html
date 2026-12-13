@@ -1540,8 +1540,12 @@ const SND=(()=>{let ac=null,on=false,n=null,noise=null;
   const fe=rpm/60*2;n.en.frequency.setTargetAtTime(fe,t,k);n.en2.frequency.setTargetAtTime(fe/2,t,k);n.enL.frequency.setTargetAtTime(180+rpm/30,t,k);n.enG.gain.setTargetAtTime(0.09,t,k)}
  function blowoff(){if(!n||!on)return;const t=ac.currentTime,s=ac.createBufferSource();s.buffer=noise;const h=ac.createBiquadFilter();h.type='highpass';h.frequency.setValueAtTime(900,t);h.frequency.exponentialRampToValueAtTime(3500,t+0.5);
   const e=ac.createGain();e.gain.setValueAtTime(0.0001,t);e.gain.exponentialRampToValueAtTime(0.35,t+0.02);e.gain.exponentialRampToValueAtTime(0.0001,t+0.75);s.connect(h);h.connect(e);e.connect(n.master);s.start(t);s.stop(t+0.8)}
- function toggle(){if(!ac)build();on=!on;ac.resume&&ac.resume();n.master.gain.setTargetAtTime(on?0.7:0,ac.currentTime,0.08);return on}
- document.addEventListener('visibilitychange',()=>{if(n)n.master.gain.setTargetAtTime(on&&!document.hidden?0.7:0,ac.currentTime,0.05)});
+ function toggle(){if(!ac)build();on=!on;if(ac.state!=='running')ac.resume().catch(()=>{});n.master.gain.setTargetAtTime(on?0.7:0,ac.currentTime,0.08);return on}
+ // phones pause audio when the screen locks or you switch apps; wake it on return or the next tap
+ const wake=()=>{if(ac&&on&&ac.state!=='running')ac.resume().catch(()=>{})};
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // play even with the iPhone ring/silent switch on silent
+ ['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,wake,{passive:true}));
+ document.addEventListener('visibilitychange',()=>{if(!n)return;if(!document.hidden)wake();n.master.gain.setTargetAtTime(on&&!document.hidden?0.7:0,ac.currentTime,0.05)});
  return{toggle,set,blowoff,get on(){return on}}})();
 $('v-snd').onclick=()=>{let o;try{o=SND.toggle()}catch(e){$('v-snd').textContent='Sound unavailable';$('v-snd').disabled=true;return}
  $('v-snd').textContent='Sound: '+(o?'on':'off');$('v-snd').setAttribute('aria-pressed',o);if(o)update()};
