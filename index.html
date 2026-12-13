@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spool School</title>
-<meta name="claude:search" content="Spool School: an interactive turbocharger learning app with a welcome tour and pop-up tips, a rotatable 3D cutaway turbo (metal materials, glowing turbine housing, airflow particles, clickable part labels), turbo examples from a Toyota Tundra, GR Supra and Army LMTV, a section on future turbo technology, a real bench-test boost log with spool-up and spin-down analysis, design controls and a live physics model. The user tunes wheel size, A/R, bearings, variable geometry, two-stage boosting, electric assist and hydrogen fuel, then tries six design challenges with pass/fail checks and compressor-map, spool-up and boost-curve charts. Engineering datasheet look in cobalt blue and exhaust orange; a turbo simulator and thermodynamics teaching tool.">
+<meta name="claude:search" content="Spool School: an interactive turbocharger learning app with vehicle missions for a pickup truck, sports coupe and army truck, a welcome tour and pop-up tips, a rotatable 3D cutaway turbo (metal materials, glowing turbine housing, airflow particles, clickable part labels), turbo examples from a Toyota Tundra, GR Supra and Army LMTV, a section on future turbo technology, a real bench-test boost log with spool-up and spin-down analysis, design controls and a live physics model. The user tunes wheel size, A/R, bearings, variable geometry, two-stage boosting, electric assist and hydrogen fuel, then tries six design challenges with pass/fail checks and compressor-map, spool-up and boost-curve charts. Engineering datasheet look in cobalt blue and exhaust orange; a turbo simulator and thermodynamics teaching tool.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -89,8 +89,8 @@ pre,.scroll{overflow-x:auto}
 <div class="row"><span>Surge margin</span><b id="r-sm">–</b><small>How far the compressor is from surge (flow reversal). Keep it above 10%.</small></div>
 <div class="row"><span>Back pressure, p3/p2</span><b id="r-bp">–</b><small>Exhaust manifold pressure ÷ intake manifold pressure. Above ~1.3 the engine has to push hard to get exhaust out.</small></div>
 <div class="row"><span>Wastegate open</span><b id="r-wg">–</b><small id="r-wg2"></small></div>
-<div class="row"><span>Engine power</span><b id="r-p">–</b><small id="r-p2"></small></div>
-<div class="row"><span>Turbo lag at 3000 rpm</span><b id="r-lag">–</b><small>Time to reach 90% of your boost target after you floor it.</small></div>
+<div class="row"><span id="r-pl">Engine power</span><b id="r-p">–</b><small id="r-p2"></small></div>
+<div class="row"><span id="r-lagl">Turbo lag at 3000 rpm</span><b id="r-lag">–</b><small>Time to reach 90% of your boost target after you floor it.</small></div>
 </div>
 </section>
 
@@ -118,13 +118,14 @@ label.c input{width:20px;height:20px;accent-color:var(--co);flex:none}
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="undo" disabled>Undo</button><button class="btn" id="reset">Reset to baseline</button></div></div>
 <div class="grp">
 <fieldset><legend>Driving conditions</legend>
+<label class="f">Vehicle and engine<select id="c-veh"><option value="lab">Lab engine: 2.0 L four-cylinder</option><option value="pickup">Pickup truck: 3.4 L V6, twin turbo</option><option value="coupe">Performance coupe: 3.0 L inline-6</option><option value="army">Army truck: 7.2 L diesel</option></select></label>
 <label class="f">Engine speed<output id="o-rpm"></output><input type="range" id="c-rpm" min="1500" max="6500" step="100"></label>
 <label class="f">Boost target (wastegate setting)<output id="o-boost"></output><input type="range" id="c-boost" min="5" max="35" step="0.5"></label>
 <label class="f">Outside air temperature<output id="o-Tamb"></output><input type="range" id="c-Tamb" min="-10" max="45" step="1"></label>
 <label class="f">Intercooler effectiveness<output id="o-ic"></output><input type="range" id="c-ic" min="0.5" max="0.9" step="0.05"></label>
 </fieldset>
 <fieldset><legend>Compressor (cold side)</legend>
-<label class="f">Wheel diameter<output id="o-D"></output><input type="range" id="c-D" min="38" max="60" step="1"></label>
+<label class="f">Wheel diameter<output id="o-D"></output><input type="range" id="c-D" min="38" max="72" step="1"></label>
 <label class="f">Diffuser<select id="c-diff"><option value="vaneless">Vaneless (wide map)</option><option value="vaned">Vaned (higher peak, narrower map)</option></select></label>
 <label class="c"><input type="checkbox" id="c-ported">Ported shroud (surge relief)</label>
 </fieldset>
@@ -141,7 +142,7 @@ label.c input{width:20px;height:20px;accent-color:var(--co);flex:none}
 <label class="c"><input type="checkbox" id="c-compound">Electric turbocompound (extra turbine)</label>
 </fieldset>
 <fieldset><legend>Fuel</legend>
-<label class="f">Fuel<select id="c-fuel"><option value="gasoline">Gasoline</option><option value="hydrogen">Hydrogen</option></select></label>
+<label class="f">Fuel<select id="c-fuel"><option value="gasoline">Gasoline</option><option value="hydrogen">Hydrogen</option><option value="diesel">Diesel (army truck)</option></select></label>
 <div class="h2only" id="h2box">
 <label class="f">Hydrogen air–fuel ratio, λ<output id="o-lam"></output><input type="range" id="c-lam" min="1.6" max="3" step="0.1"></label>
 <label class="f">Hydrogen injection<select id="c-inj"><option value="pfi">Port injection (PFI)</option><option value="di">Direct injection (DI)</option></select></label>
@@ -152,6 +153,54 @@ label.c input{width:20px;height:20px;accent-color:var(--co);flex:none}
 </fieldset>
 </div>
 </div></section>
+
+<style>
+.mis{padding-block:30px 10px}
+.mis>h2{font-size:clamp(30px,4vw,44px);margin-bottom:6px}
+.mis .lede{color:var(--mut);margin:0 0 6px;max-width:72ch}
+.mpan{display:none;padding:22px 0}
+.mpan.on{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
+@media(max-width:900px){.mpan.on{grid-template-columns:minmax(0,1fr)}}
+.mpan h3{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.spec{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.spec span{font-size:13px;padding:4px 10px;border-radius:999px;background:var(--zone)}
+.mload[hidden]{display:none}.mload{background:light-dark(#ffe6d9,#3a1c10);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+</style>
+<section class="w mis" aria-label="Vehicle missions">
+<h2>Vehicle missions</h2>
+<p class="lede">Design a turbo for a real job. Each mission swaps in a different engine and sets requirements that match what the vehicle is for: towing, speed or desert endurance. Load the vehicle, then tune your turbo until every check passes.</p>
+<div class="tabs" role="tablist" id="mtabs"></div>
+<div class="mpan" id="m-pickup" role="tabpanel"><div><h3>Build a tow-ready pickup turbo</h3>
+<div class="spec"><span>3.4 L V6</span><span>Twin turbos, one per bank</span><span>Gasoline</span><span>1200–5600 rpm</span></div>
+<div class="mload" id="ml-pickup"><span>Your current design is for another engine.</span><button class="btn pri" data-load="pickup">Load the pickup truck</button></div>
+<div class="verdict" id="mv-pickup"></div><table><thead><tr><th>Check</th><th>Your design</th><th>Needed</th><th></th></tr></thead><tbody id="mt-pickup"></tbody></table>
+<div class="chart"><svg id="mg-pickup" height="340"></svg><p class="cap">Top: boost across the rev range. Bottom: total engine power. Dashed lines are targets.</p></div></div>
+<div class="ex"><p><b>The job.</b> A truck pulling a trailer needs torque low in the rev range, and it has to keep that up for minutes at a time on a hot uphill grade without overspeeding the turbos or choking the exhaust.</p>
+<p><b>Why two turbos?</b> Each turbo only breathes for three cylinders, so each can be small, with low inertia and fast response. In this app you design one turbo and the model uses two identical ones.</p>
+<p><b>The tension.</b> A small turbine housing gives boost at 2400 rpm but pushes the compressor toward surge at that low airflow, and a small compressor wheel overspeeds when towing in the heat. You need all three to work at once.</p>
+<details><summary>Hint</summary><p>Start with a smaller A/R for low-end boost, then use a ported shroud to win back surge margin. A slightly bigger compressor wheel keeps shaft speed down, and a lighter turbine wheel helps lag.</p></details>
+<button class="btn pri msol" data-v="pickup">Load one working solution</button></div></div>
+<div class="mpan" id="m-coupe" role="tabpanel"><div><h3>Build a track-ready coupe turbo</h3>
+<div class="spec"><span>3.0 L inline-6</span><span>Single turbo</span><span>Gasoline</span><span>1500–7000 rpm</span></div>
+<div class="mload" id="ml-coupe"><span>Your current design is for another engine.</span><button class="btn pri" data-load="coupe">Load the performance coupe</button></div>
+<div class="verdict" id="mv-coupe"></div><table><thead><tr><th>Check</th><th>Your design</th><th>Needed</th><th></th></tr></thead><tbody id="mt-coupe"></tbody></table>
+<div class="chart"><svg id="mg-coupe" height="340"></svg><p class="cap">Top: boost across the rev range. Bottom: engine power. Dashed lines are targets.</p></div></div>
+<div class="ex"><p><b>The job.</b> A sports car lives at high rpm. It needs big airflow at 6500–7000 rpm without the compressor choking, and it has to answer the throttle quickly coming out of a corner.</p>
+<p><b>The tension.</b> One turbo has to cover the whole range. A compressor big enough for 7000 rpm is heavy and slow to spool; a small, quick one chokes and overspeeds at the top.</p>
+<p><b>Real-world answer.</b> The GR Supra solves this with a single twin-scroll turbo bolted right to the head, so exhaust pulses reach the turbine with little energy lost.</p>
+<details><summary>Hint</summary><p>Watch the choke warning at 6500 rpm and grow the compressor wheel until it clears. Then win back the lag with twin-scroll and a smaller turbine A/R. You may not need as much boost as you think.</p></details>
+<button class="btn pri msol" data-v="coupe">Load one working solution</button></div></div>
+<div class="mpan" id="m-army" role="tabpanel"><div><h3>Build a desert-duty army truck turbo</h3>
+<div class="spec"><span>7.2 L inline-6 diesel</span><span>Single turbo + aftercooler</span><span>Diesel / JP-8</span><span>1000–2600 rpm</span></div>
+<div class="mload" id="ml-army"><span>Your current design is for another engine.</span><button class="btn pri" data-load="army">Load the army truck</button></div>
+<div class="verdict" id="mv-army"></div><table><thead><tr><th>Check</th><th>Your design</th><th>Needed</th><th></th></tr></thead><tbody id="mt-army"></tbody></table>
+<div class="chart"><svg id="mg-army" height="340"></svg><p class="cap">Top: boost across the rev range. Bottom: engine power. Dashed lines are targets.</p></div></div>
+<div class="ex"><p><b>The job.</b> A military truck runs for hours near full load, often in extreme heat, and it has to pull a heavy load off-road from low rpm. Reliability beats quick response.</p>
+<p><b>Why diesel is different.</b> A diesel runs lean and its exhaust is cooler (here about 500–600 °C), so the turbine gets less energy. It makes its power at low rpm with high boost, so the compressor works at large pressure ratios across a narrow speed band.</p>
+<p><b>The tension.</b> High boost at 1400 rpm needs a small turbine, but at rated speed in 45 °C heat that small turbine chokes the exhaust (high back pressure) and the compressor overspeeds. Heavy-duty engines also want extra surge margin.</p>
+<details><summary>Hint</summary><p>The starting turbo is too small for 7.2 L. Grow the compressor wheel until the desert test stops choking and the shaft speed drops, use a smaller turbine A/R for low-rpm pull, and don’t chase too much boost: back pressure rises with it.</p></details>
+<button class="btn pri msol" data-v="army">Load one working solution</button></div></div>
+</section>
 
 <style>
 .veh{padding-block:30px 6px}
@@ -194,7 +243,7 @@ label.c input{width:20px;height:20px;accent-color:var(--co);flex:none}
 <dt>Turbo setup</dt><dd>Twin turbochargers, one for each bank of three cylinders, with intercooling</dd>
 <dt>Output</dt><dd>389 hp, 479 lb-ft. The i-FORCE MAX hybrid adds an electric motor-generator between engine and 10-speed transmission for 437 hp, 583 lb-ft</dd>
 <dt>Why turbo</dt><dd>A smaller engine making more torque than the V8 it replaced. Two small turbos each have less rotor inertia than one big one, so they spool sooner; the hybrid motor fills in torque at low rpm before boost arrives</dd></dl>
-<div class="go"><button class="btn" data-go="q2">Challenge 2: lag</button><button class="btn" data-go="q4">Challenge 4: low and high rpm</button></div></div>
+<div class="go"><button class="btn" data-go="q2">Challenge 2: lag</button><button class="btn" data-go="q4">Challenge 4: low and high rpm</button><button class="btn pri" data-mis="pickup">Design a turbo for it</button></div></div>
 </div>
 
 <div class="vrow">
@@ -209,7 +258,7 @@ label.c input{width:20px;height:20px;accent-color:var(--co);flex:none}
 <dt>Turbo setup</dt><dd>One twin-scroll turbo with an electric wastegate. The exhaust manifold is cast inside the cylinder head, so only two exhaust ports come out and the turbo bolts straight to the head</dd>
 <dt>Output</dt><dd>382 hp, 368 lb-ft (3.0 L)</dd>
 <dt>Why turbo</dt><dd>Twin-scroll keeps exhaust pulses from different cylinders apart, and the short path from cylinder to turbine wastes little energy, both of which cut lag. The 1990s Mk IV Supra used two turbos in sequence instead: a small one first, then both</dd></dl>
-<div class="go"><button class="btn" data-go="q2">Challenge 2: lag</button><button class="btn" data-go="q4">Challenge 4: sequential turbos</button></div></div>
+<div class="go"><button class="btn" data-go="q2">Challenge 2: lag</button><button class="btn" data-go="q4">Challenge 4: sequential turbos</button><button class="btn pri" data-mis="coupe">Design a turbo for it</button></div></div>
 </div>
 
 <div class="vrow">
@@ -226,7 +275,7 @@ label.c input{width:20px;height:20px;accent-color:var(--co);flex:none}
 <dt>Turbo setup</dt><dd>Turbocharged and air-to-air aftercooled (“ATAAC”). An aftercooler is the same thing as the intercooler slider in this app</dd>
 <dt>Output</dt><dd>225 hp (3116) to 275 hp (C7). The bigger 5-ton MTV runs the C7 at 330 hp</dd>
 <dt>Why turbo</dt><dd>A diesel truck spends hours near full load, so efficiency and durability matter more than snappy response. The turbo also makes up for thin air at altitude, and the engine runs on diesel or JP-8 jet fuel</dd></dl>
-<div class="go"><button class="btn" data-go="q3">Challenge 3: efficiency</button><button class="btn" data-go="q6">Challenge 6: other fuels</button></div></div>
+<div class="go"><button class="btn" data-go="q3">Challenge 3: efficiency</button><button class="btn" data-go="q6">Challenge 6: other fuels</button><button class="btn pri" data-mis="army">Design a turbo for it</button></div></div>
 </div>
 </section>
 
@@ -302,6 +351,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 <section class="w chs" aria-label="Design challenges">
 <h2>Six design challenges</h2>
 <p class="note">Each challenge runs its own test conditions on your current design. Pass every check to answer the question “yes”.</p>
+<p class="note warn" id="lab-note" hidden>These six challenges always use the 2.0 L lab engine, even though you’ve picked a vehicle above. For vehicle-specific goals, see Vehicle missions below.</p>
 <div class="tabs" role="tablist" id="tabs"></div>
 
 <div class="pan" id="p-q1" role="tabpanel">
@@ -463,6 +513,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 <li>Turbine power is ṁ·c<sub>p</sub>·T₃·η<sub>t</sub>·(1 − ER<sup>−0.25</sup>). Expansion ratio rises with exhaust flow ÷ A/R. The wastegate (or VGT vanes) trims turbine flow to hold the boost target.</li>
 <li>Lag is integrated from I·ω·dω/dt = W<sub>t</sub> − W<sub>c</sub> − W<sub>f</sub> at a fixed engine speed. Rotor inertia scales with D<sup>4.5</sup>. Engine filling and combustion delays are not modelled.</li>
 <li>Two-stage is modelled as two compressors in series with interstage cooling, each doing half the pressure ratio (high-pressure wheel 0.8× the low-pressure wheel), and a turbine with a wide effective A/R range.</li>
+<li>Vehicle engines: the pickup is modelled as two identical turbos, each feeding half of a 3.4 L V6; the coupe as a 3.0 L inline-6; the army truck as a 7.2 L diesel (lean, cooler exhaust). Turbine size scales with each engine’s exhaust flow. Power figures run optimistic compared with the real vehicles.</li>
 <li>Hydrogen: LHV 120 MJ/kg, stoichiometric AFR 34.3, lower exhaust temperature when lean, about 16% air displacement with port injection. Shaft-speed limit (150,000 rpm) and the 10 kW e-machine are values chosen for this app.</li>
 </ul></div></section>
 
@@ -520,12 +571,14 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 <script>
 // ---- Turbo physics model (simplified, 0-D) ----
 const P0=101.325,PSI=6.894757,CP=1005,KX=0.2857,SIG=0.72,KT=20,EMOT=10;
-const DEF={rpm:5500,boost:15,Tamb:25,D:44,AR:0.6,diff:'vaneless',ported:false,twin:false,vgt:false,mat:'inconel',bearing:'journal',two:false,et:'off',compound:false,ic:0.75,fuel:'gasoline',lam:2.2,inj:'pfi',bf:false,seals:false,cond:false,disp:2.0};
-const FUEL={gasoline:{afr:14.7,lhv:43.5e6,eth:0.34,cpx:1150},hydrogen:{afr:34.3,lhv:120e6,eth:0.37,cpx:1220}};
+const ENG={lab:{name:'Lab engine',disp:2.0,nT:1,min:1500,max:6500,lagR:3000,fuel:null},pickup:{name:'Pickup truck',disp:3.4,nT:2,min:1200,max:5600,lagR:2000},coupe:{name:'Performance coupe',disp:3.0,nT:1,min:1500,max:7000,lagR:3000},army:{name:'Army truck',disp:7.2,nT:1,min:1000,max:2600,lagR:1400,fuel:'diesel'}};
+const DEF={veh:'lab',rpm:5500,boost:15,Tamb:25,D:44,AR:0.6,diff:'vaneless',ported:false,twin:false,vgt:false,mat:'inconel',bearing:'journal',two:false,et:'off',compound:false,ic:0.75,fuel:'gasoline',lam:2.2,inj:'pfi',bf:false,seals:false,cond:false,disp:2.0};
+const FUEL={gasoline:{afr:14.7,lhv:43.5e6,eth:0.34,cpx:1150},hydrogen:{afr:34.3,lhv:120e6,eth:0.37,cpx:1220},diesel:{afr:14.5,lhv:42.8e6,eth:0.40,cpx:1150}};
+const eng=c=>ENG[c.veh||'lab'],dispT=c=>eng(c).disp/eng(c).nT,tsz=c=>dispT(c)*eng(c).max/(2.0*6500);
 const nLim=c=>150000;
 const tipLim=520;
-function lamOf(c){return c.fuel==='hydrogen'?c.lam:0.9}
-function T3of(c,r){return c.fuel==='hydrogen'?(800+0.03*(r-2000))*(2.2/c.lam)**0.35:1040+0.03*(r-2000)}
+function lamOf(c){return c.fuel==='hydrogen'?c.lam:c.fuel==='diesel'?1.6:0.9}
+function T3of(c,r){return c.fuel==='diesel'?760+0.07*(r-1000):c.fuel==='hydrogen'?(800+0.03*(r-2000))*(2.2/c.lam)**0.35:1040+0.03*(r-2000)}
 function etaV(r){return 0.93-0.05*((r-4300)/3000)**2}
 function mch(c,D){return 0.30*(D/50)**2*(c.diff==='vaned'?0.92:1)}
 function cmap(c,D,mc,PR){ // mc = corrected flow kg/s
@@ -554,7 +607,7 @@ function at(c,r,PR){
     Tm=T2-c.ic*(T2-T1);
     const rho=PR*P0*1000/(287*Tm);
     const xh=c.fuel==='hydrogen'&&c.inj==='pfi'?1/(1+2.38*lam):0;
-    m=etaV(r)*rho*c.disp/1000*r/120*(1-xh);
+    m=etaV(c.fuel==='diesel'?r+2000:r)*rho*dispT(c)/1000*r/120*(1-xh);
   }
   let Wc;
   if(two){const p=Math.sqrt(PR);Wc=m*CP*(T1*(p**KX-1)/e1+stg.Ti*(p**KX-1)/e2)}
@@ -568,8 +621,9 @@ function at(c,r,PR){
 function tEta(c){return 0.68+(c.twin?0.04:0)-(c.vgt?0.02:0)}
 function arRange(c){ if(c.two)return[c.AR*0.7,c.AR*1.35]; if(c.vgt)return[c.AR*0.55,c.AR*1.4]; return[c.AR,c.AR]}
 function ERof(mt,T3,ar){return 1+KT*(mt*Math.sqrt(T3/1000)/ar)**2}
+let _ts=1;
 function turb(c,r,mt,T3,ar){
-  const F=FUEL[c.fuel],ER=ERof(mt,T3,ar);
+  const F=FUEL[c.fuel],ER=ERof(mt,T3,ar*tsz(c));
   const pulse=c.twin?(r<4000?1.1:1.03):1;
   return {W:mt*F.cpx*T3*tEta(c)*(1-ER**-0.25)*pulse,ER};
 }
@@ -609,13 +663,14 @@ function steady(c,r){
   // compounding turbine downstream: expands everything from p4 to P0
   const T4=s.T3*(1-tEta(c)*(1-tb.ER**-0.25))*(1-wg)+s.T3*wg;
   if(c.compound)ctc=s.mex*F.cpx*T4*0.65*(1-1.25**-0.25)*0.9;
-  const Vd=c.disp/1000,cyc=r/120;
+  const Vd=dispT(c)/1000,cyc=r/120;
   const pump=(p3-p2)*1000*Vd*cyc*(p3>p2?1:0.4);
   const Pf=s.mf*F.lhv,brake=Pf*F.eth-pump;
   const exIn=s.mex*F.cpx*(s.T3-298);
   const wgLoss=s.mex*wg*F.cpx*s.T3*tEta(c)*(1-tb.ER**-0.25);
   const Nm=nMax(s),Um=Math.max(...s.sp.map(x=>x.U));
-  return {...s,ach,PRt,boost:(s.PR-1)*P0/PSI,ER:tb.ER,ar,wg,rec,ctc,p3,p2,bp:p3/p2,pump,Pf,brake,elec:rec+ctc,total:brake+rec+ctc,exIn,wgLoss,N:Nm,U:Um,Wt:tb.W,need,
+  const nT=eng(c).nT;
+  return {...s,ach,PRt,boost:(s.PR-1)*P0/PSI,ER:tb.ER,ar,wg,rec:rec*nT,ctc:ctc*nT,p3,p2,bp:p3/p2,pump:pump*nT,Pf:Pf*nT,brake:brake*nT,elec:(rec+ctc)*nT,total:(brake+rec+ctc)*nT,exIn:exIn*nT,wgLoss:wgLoss*nT,N:Nm,U:Um,Wt:tb.W,need,mTot:s.m*nT,nT,
     surge:s.stg.some(x=>x.surge),choke:s.stg.some(x=>x.choke),sm:Math.min(...s.stg.map(x=>x.sm))};
 }
 function inertia(c){const D=c.two?c.D*0.8:c.D;return 3.2e-5*(D/50)**4.5*(0.45+0.55*(c.mat==='tial'?0.55:1))}
@@ -644,38 +699,39 @@ function spool(c,r){ // tip-in transient at engine speed r
 }
 
 // ---- Challenge checks ----
+const lab=c=>({...c,veh:'lab',fuel:c.fuel==='diesel'?'gasoline':c.fuel});
 const BASE={...DEF};
 function sweep(c,rs){return rs.map(r=>({r,...steady(c,r)}))}
 const CH={};
-CH.q1=c=>{const k={...c,rpm:5500,Tamb:35,boost:15},s=steady(k,5500);
+CH.q1=c0=>{const c=lab(c0);const k={...c,rpm:5500,Tamb:35,boost:15},s=steady(k,5500);
   return {s,checks:[['Boost reached at 5500 rpm on a 35 °C day',s.boost.toFixed(1)+' psi','≥ 14.8 psi',s.boost>=14.8],
   ['Shaft speed',Math.round(s.N/1000)+'k rpm','≤ 150k rpm',s.N<=nLim(k)],
   ['Compressor stays out of surge and choke',s.surge?'surge':s.choke?'choke':'clear','clear',!s.surge&&!s.choke]]}};
 let _bl=null;const baseLag=()=>_bl??(_bl=spool({...BASE,boost:15},3000).t90);
-CH.q2=c=>{const k={...c,boost:15},sp=spool(k,3000),b=baseLag(),s=steady({...k,Tamb:25},5500);
+CH.q2=c0=>{const c=lab(c0);const k={...c,boost:15},sp=spool(k,3000),b=baseLag(),s=steady({...k,Tamb:25},5500);
   const ok=sp.t90!==null&&sp.t90<=0.7*b;
   return {sp,base:b,s,checks:[['Time to 90% boost after tip-in at 3000 rpm',sp.t90===null?'never':sp.t90.toFixed(2)+' s','≤ '+(0.7*b).toFixed(2)+' s (30% below '+b.toFixed(2)+' s)',ok],
   ['Still makes 15 psi at 5500 rpm',s.boost.toFixed(1)+' psi','≥ 14.8 psi',s.boost>=14.8]]}};
 const RS=[1500,2000,2500,3000,3500,4000,4500,5000,5500,6000,6500];
 const avgEta=pts=>{const p=pts.filter(x=>x.r>=3000&&x.r<=6000);return p.reduce((a,x)=>a+x.eta,0)/p.length};
 let _be=null;const baseEta=()=>_be??(_be=avgEta(sweep({...BASE,boost:15},RS)));
-CH.q3=c=>{const k={...c,boost:15},pts=sweep(k,RS),a=avgEta(pts),b=baseEta(),sm=Math.min(...pts.filter(p=>p.boost>1).map(p=>p.sm));
+CH.q3=c0=>{const c=lab(c0);const k={...c,boost:15},pts=sweep(k,RS),a=avgEta(pts),b=baseEta(),sm=Math.min(...pts.filter(p=>p.boost>1).map(p=>p.sm));
   return {pts,checks:[['Average compressor efficiency, 3000–6000 rpm',(a*100).toFixed(1)+'%','≥ '+((b+0.02)*100).toFixed(1)+'% (baseline '+(b*100).toFixed(1)+'%)',a>=b+0.02],
   ['Smallest surge margin anywhere on the operating line',(sm*100).toFixed(0)+'%','≥ 10%',sm>=0.1],
   ['Never chokes',pts.some(p=>p.choke)?'chokes':'clear','clear',!pts.some(p=>p.choke)]]}};
-CH.q4=c=>{const k={...c,boost:15},pts=sweep(k,RS),lo=pts[2],hi=pts[10],Nm=Math.max(...pts.map(p=>p.N)),sm=Math.min(...pts.filter(p=>p.boost>1).map(p=>p.sm));
+CH.q4=c0=>{const c=lab(c0);const k={...c,boost:15},pts=sweep(k,RS),lo=pts[2],hi=pts[10],Nm=Math.max(...pts.map(p=>p.N)),sm=Math.min(...pts.filter(p=>p.boost>1).map(p=>p.sm));
   return {pts,checks:[['Boost at 2500 rpm (low-speed response)',lo.boost.toFixed(1)+' psi','≥ 12 psi',lo.boost>=12],
   ['Boost at 6500 rpm',hi.boost.toFixed(1)+' psi','≥ 14.8 psi',hi.boost>=14.8],
   ['Compressor efficiency at 6500 rpm',(hi.eta*100).toFixed(1)+'%','≥ 66%',hi.eta>=0.66],
   ['Exhaust back-pressure ratio p3/p2 at 6500 rpm',hi.bp.toFixed(2),'≤ 1.30',hi.bp<=1.3],
   ['Highest shaft speed, all engine speeds',Math.round(Nm/1000)+'k rpm','≤ 150k rpm',Nm<=150000],
   ['Surge margin, all engine speeds',(sm*100).toFixed(0)+'%','≥ 10%',sm>=0.1]]}};
-CH.q5=c=>{const k={...c,rpm:5500},s=steady(k,5500),o=steady({...k,et:k.et==='both'?'assist':k.et,compound:false},5500),gain=s.total-o.total;
+CH.q5=c0=>{const c=lab(c0);const k={...c,rpm:5500},s=steady(k,5500),o=steady({...k,et:k.et==='both'?'assist':k.et,compound:false},5500),gain=s.total-o.total;
   return {s,o,checks:[['Exhaust energy recovered as electricity at 5500 rpm',(s.elec/1000).toFixed(1)+' kW','≥ 5 kW',s.elec>=5000],
   ['Net gain after extra back-pressure losses',(gain/1000).toFixed(1)+' kW','> 0 kW',gain>0],
   ['Boost still holds at 5500 rpm',s.boost.toFixed(1)+' psi','≥ '+(k.boost-0.2).toFixed(1)+' psi',s.boost>=k.boost-0.2]]}};
 let _bp=null;const basePow=()=>_bp??(_bp=steady({...BASE,boost:15},5500).brake);
-CH.q6=c=>{const k={...c,rpm:5500},s=steady(k,5500),b=basePow(),h=k.fuel==='hydrogen';
+CH.q6=c0=>{const c=lab(c0);const k={...c,rpm:5500},s=steady(k,5500),b=basePow(),h=k.fuel==='hydrogen';
   return {s,base:b,checks:[['Fuel is hydrogen',h?'hydrogen':'gasoline','hydrogen',h],
   ['Lean enough for low NOx (λ)',h?k.lam.toFixed(1):'—','≥ 2.0',h&&k.lam>=2],
   ['Power at 5500 rpm vs gasoline baseline',(s.brake/1000).toFixed(0)+' kW','≥ '+(0.85*b/1000).toFixed(0)+' kW (85% of '+(b/1000).toFixed(0)+' kW)',h&&s.brake>=0.85*b],
@@ -685,8 +741,34 @@ CH.q6=c=>{const k={...c,rpm:5500},s=steady(k,5500),b=basePow(),h=k.fuel==='hydro
   ['Backfire protection: direct injection, or rated intake with PFI',k.inj==='di'?'direct injection':k.bf?'rated intake':'none','yes',k.inj==='di'||k.bf],
   ['Hydrogen-tolerant shaft seals and crankcase ventilation',k.seals?'fitted':'none','yes',k.seals],
   ['Condensate-resistant turbine housing and exhaust',k.cond?'fitted':'none','yes',k.cond]]}};
+// ---- Vehicle missions ----
+const VBASE={pickup:{veh:'pickup',fuel:'gasoline',boost:15,D:44,AR:0.6,rpm:4500},coupe:{veh:'coupe',fuel:'gasoline',boost:18,D:46,AR:0.6,rpm:6500},army:{veh:'army',fuel:'diesel',boost:22,D:56,AR:0.6,rpm:2400}};
+const MRS={pickup:[1500,2000,2400,3000,3500,4000,4500,5000,5600],coupe:[1500,2000,2500,3000,4000,5000,6000,6500,7000],army:[1000,1200,1400,1600,1800,2000,2200,2400,2600]};
+const veh=(c,v)=>({...c,veh:v,fuel:v==='army'?'diesel':(c.fuel==='diesel'?'gasoline':c.fuel)});
+const MI={};
+MI.pickup=c0=>{const c=veh(c0,'pickup'),pts=sweep(c,MRS.pickup),lo=steady(c,2400),sp=spool(c,2500),hot=steady({...c,Tamb:40},4500),sm=Math.min(...pts.filter(p=>p.boost>1).map(p=>p.sm)),pk=Math.max(...pts.map(p=>p.brake));
+ return{pts,sp,checks:[['Towing torque: boost at 2400 rpm',lo.boost.toFixed(1)+' psi','≥ 12 psi',lo.boost>=12],
+ ['Pull-away lag at 2500 rpm',sp.t90==null?'never':sp.t90.toFixed(2)+' s','≤ 1.20 s',sp.t90!=null&&sp.t90<=1.2],
+ ['Peak power (both turbos)',Math.round(pk/1000)+' kW ('+Math.round(pk/745.7)+' hp)','≥ 285 kW (382 hp)',pk>=285000],
+ ['Towing up a hot grade (40 °C, 4500 rpm): shaft speed',Math.round(hot.N/1000)+'k rpm','≤ 150k rpm',hot.N<=150000],
+ ['Hot grade: exhaust back pressure p3/p2',hot.bp.toFixed(2),'≤ 1.25',hot.bp<=1.25],
+ ['Surge margin, 1500–5600 rpm',(sm*100).toFixed(0)+'%','≥ 10%',sm>=0.1]]}};
+MI.coupe=c0=>{const c=veh(c0,'coupe'),pts=sweep(c,MRS.coupe),hi=steady(c,6500),sp=spool(c,3000),Nm=Math.max(...pts.map(p=>p.N)),sm=Math.min(...pts.filter(p=>p.boost>1).map(p=>p.sm));
+ return{pts,sp,checks:[['Power at 6500 rpm',Math.round(hi.brake/1000)+' kW ('+Math.round(hi.brake/745.7)+' hp)','≥ 285 kW (382 hp)',hi.brake>=285000],
+ ['Compressor efficiency at 6500 rpm',(hi.eta*100).toFixed(1)+'%'+(hi.choke?' (choked)':''),'≥ 68%, not choked',hi.eta>=0.68&&!hi.choke],
+ ['Throttle response: lag at 3000 rpm',sp.t90==null?'never':sp.t90.toFixed(2)+' s','≤ 0.90 s',sp.t90!=null&&sp.t90<=0.9],
+ ['Highest shaft speed, 1500–7000 rpm',Math.round(Nm/1000)+'k rpm','≤ 150k rpm',Nm<=150000],
+ ['Surge margin, all rpm',(sm*100).toFixed(0)+'%','≥ 10%',sm>=0.1]]}};
+MI.army=c0=>{const c=veh(c0,'army'),pts=sweep(c,MRS.army),rated=steady(c,2400),low=steady(c,1400),des=steady({...c,Tamb:45},2600),sm=Math.min(...pts.filter(p=>p.boost>1).map(p=>p.sm));
+ return{pts,checks:[['Rated power at 2400 rpm',Math.round(rated.brake/1000)+' kW ('+Math.round(rated.brake/745.7)+' hp)','≥ 205 kW (275 hp)',rated.brake>=205000],
+ ['Off-road pulling: boost at 1400 rpm',low.boost.toFixed(1)+' psi','≥ 10 psi',low.boost>=10],
+ ['Desert duty (45 °C, 2600 rpm): shaft speed',Math.round(des.N/1000)+'k rpm','≤ 150k rpm',des.N<=150000],
+ ['Desert duty: compressor efficiency',(des.eta*100).toFixed(1)+'%'+(des.choke?' (choked)':''),'≥ 68%, not choked',des.eta>=0.68&&!des.choke],
+ ['Desert duty: exhaust back pressure p3/p2',des.bp.toFixed(2),'≤ 1.35',des.bp<=1.35],
+ ['Heavy-duty surge margin, all rpm',(sm*100).toFixed(0)+'%','≥ 15%',sm>=0.15]]}};
+const MSOL={pickup:{D:46,AR:0.45,ported:true,mat:'tial',boost:15},coupe:{D:58,AR:0.5,twin:true,boost:15},army:{D:62,AR:0.5,boost:20}};
 const SOL={q1:{D:48},q2:{twin:true,mat:'tial'},q3:{D:48,diff:'vaned'},q4:{two:true,D:48},q5:{et:'both'},q6:{fuel:'hydrogen',inj:'di',lam:2,boost:30,two:true,D:54,seals:true,cond:true}};
-if(typeof module!=='undefined')module.exports={SOL,CH,sweep,RS,DEF,steady,spool,at,cmap,mch,nLim,tipLim,inertia,P0,PSI};
+if(typeof module!=='undefined')module.exports={MSOL,MI,VBASE,MRS,ENG,SOL,CH,sweep,RS,DEF,steady,spool,at,cmap,mch,nLim,tipLim,inertia,P0,PSI};
 
 </script>
 <script>
@@ -1158,10 +1240,10 @@ const BENCH={name:"AverageBoost4_8PSI.txt",dt:0.05,psi:[12,7,-4,-20,5,-4,0,9,-9,
 {
 const $=id=>document.getElementById(id);
 const NS='http://www.w3.org/2000/svg';
-const KEYS=['rpm','boost','Tamb','ic','D','diff','ported','AR','mat','twin','vgt','bearing','et','two','compound','fuel','lam','inj','bf','seals','cond'];
+const KEYS=['veh','rpm','boost','Tamb','ic','D','diff','ported','AR','mat','twin','vgt','bearing','et','two','compound','fuel','lam','inj','bf','seals','cond'];
 const FMT={rpm:v=>v+' rpm',boost:v=>v+' psi',Tamb:v=>v+' °C',ic:v=>Math.round(v*100)+'%',D:v=>v+' mm',AR:v=>(+v).toFixed(2),lam:v=>(+v).toFixed(1)};
 const read=()=>{const c={...DEF};for(const k of KEYS){const e=$('c-'+k);c[k]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value}return c};
-const write=c=>{for(const k of KEYS){const e=$('c-'+k);if(e.type==='checkbox')e.checked=!!c[k];else e.value=c[k]}};
+const write=c=>{if(c.veh&&ENG[c.veh]){const rs=$('c-rpm');rs.min=ENG[c.veh].min;rs.max=ENG[c.veh].max}for(const k of KEYS){const e=$('c-'+k);if(e.type==='checkbox')e.checked=!!c[k];else e.value=c[k]}};
 const hist=[];let last;
 const save=c=>{try{localStorage.setItem('turbolab',JSON.stringify(c))}catch(e){}};
 let init={...DEF};try{const s=JSON.parse(localStorage.getItem('turbolab'));if(s)init={...DEF,...s}}catch(e){}
@@ -1371,7 +1453,9 @@ function badges(c){for(const q of Q){const ok=CH[q](c).checks.every(x=>x[3]),s=$
 
 // ---------- readouts ----------
 function update(){const c=read();
+ const E=ENG[c.veh];const rs=$('c-rpm');if(+rs.min!==E.min||+rs.max!==E.max){rs.min=E.min;rs.max=E.max}
  for(const k in FMT){const o=$('o-'+k);if(o)o.textContent=FMT[k](c[k])}
+ $('c-fuel').disabled=c.veh==='army';$('c-fuel').querySelector('[value=diesel]').hidden=c.veh!=='army';$('c-fuel').querySelector('[value=hydrogen]').hidden=c.veh==='army';
  $('h2box').classList.toggle('off',c.fuel!=='hydrogen');for(const k of ['lam','inj','bf','seals','cond'])$('c-'+k).disabled=c.fuel!=='hydrogen';
  const s=steady(c,c.rpm),lim=150000;
  $('r-boost').textContent=s.boost.toFixed(1);
@@ -1384,13 +1468,15 @@ function update(){const c=read();
  $('r-bp').textContent=s.bp.toFixed(2);$('r-bp').classList.toggle('warn',s.bp>1.3);
  $('r-wg').textContent=(s.wg*100).toFixed(0)+'%';$('r-wg2').textContent=s.rec>0?'Generator absorbing '+kw(s.rec)+' that would otherwise go out the wastegate':s.wg>0.01?'Dumping '+kw(s.wgLoss)+' of turbine power the compressor doesn’t need':'Closed: all exhaust goes through the turbine';
  $('r-p').textContent=Math.round(s.brake/1000)+' kW';$('r-p2').textContent=Math.round(s.brake/745.7)+' hp at '+c.rpm+' rpm'+(s.elec>0?' · plus '+kw(s.elec)+' electric':'');
- const sp=spool(c,3000);$('r-lag').textContent=sp.t90==null?'never':sp.t90.toFixed(2)+' s';$('r-lag').classList.toggle('warn',sp.t90==null);
+ $('r-lagl').textContent='Turbo lag at '+E.lagR+' rpm';$('r-pl').textContent=E.nT>1?'Engine power (both turbos)':'Engine power';
+ const sp=spool(c,E.lagR);$('r-lag').textContent=sp.t90==null?'never':sp.t90.toFixed(2)+' s';$('r-lag').classList.toggle('warn',sp.t90==null);
  if(!anim)SND.set(s.N,s.m/0.15,s.wg,c.rpm);
  if(viz){const[a0,a1]=arRange(c);viz.set({...(anim?{}:{N:s.N,flow:s.m/0.15,wg:s.wg}),T1:c.Tamb,T2:s.T2-273.15,T3:s.T3-273.15,T4:s.T3-273.15-130,T3:s.T3,rpm:c.rpm,cs:Math.max(0.85,Math.min(1.3,c.D/44)),geo:{AR:c.AR,twin:c.twin,vgt:c.vgt,vane:c.vgt?Math.round((0.25+0.9*(s.ar-a0)/((a1-a0)||1))*10)/10:0.5,tial:c.mat==='tial',et:c.et}})}
  spinN=s.N;flow=s.m*4;wgf.setAttribute('transform',`rotate(${-s.wg*80})`);tg.setAttribute('opacity',(0.12+Math.max(0,(s.T3-700)/600)*0.6).toFixed(2));
  $('rpmtag').textContent='';
- badges(c);renderTab(c);save(c)}
+ badges(c);renderTab(c);renderMis(c);$('lab-note').hidden=c.veh==='lab';save(c)}
 document.querySelector('.ctl').addEventListener('input',update);
+$('c-veh').addEventListener('change',e=>{const v=e.target.value,cur=read();const b=v==='lab'?{veh:'lab',fuel:'gasoline',boost:15,D:44,AR:0.6,rpm:5500}:VBASE[v];write({...cur,...b});update()});
 document.querySelector('.ctl').addEventListener('change',()=>{const c=read();if(JSON.stringify(c)!==JSON.stringify(last)){hist.push(last);last=c;$('undo').disabled=false}});
 $('undo').onclick=()=>{if(!hist.length)return;last=hist.pop();write(last);$('undo').disabled=!hist.length;update()};
 const apply=c=>{hist.push(read());write(c);last=read();$('undo').disabled=false;update()};
@@ -1426,14 +1512,14 @@ $('v-snd').onclick=()=>{let o;try{o=SND.toggle()}catch(e){$('v-snd').textContent
  $('v-snd').textContent='Sound: '+(o?'on':'off');$('v-snd').setAttribute('aria-pressed',o);if(o)update()};
 // floor-it demo: spool-up from the model, then lift off and spin down with the time constant measured in the bench run
 let anim=null;
-$('v-floor').onclick=()=>{const c={...read(),rpm:3000},ss=steady(c,3000),sp=spool(c,3000),tr=sp.trace,bs=Math.max(0.5,ss.boost),T1=tr[tr.length-1][0];
+$('v-floor').onclick=()=>{const c0=read(),LR=ENG[c0.veh].lagR,c={...c0,rpm:LR},ss=steady(c,LR),sp=spool(c,LR),tr=sp.trace,bs=Math.max(0.5,ss.boost),T1=tr[tr.length-1][0];
  const tUp=Math.max(T1,1.2),tHold=tUp+1.4,tau=D.tauD||1.2,tEnd=tHold+4*tau;let t0=performance.now(),blown=false;
- $('v-floor').disabled=true;anim=true;if(viz)viz.set({rpm:3000});
+ $('v-floor').disabled=true;anim=true;if(viz)viz.set({rpm:LR});
  const bAt=t=>{if(t<=tUp){let b=tr[0][1];for(const[x,y]of tr){if(x>t)break;b=y}return b}if(t<=tHold)return tr[tr.length-1][1];return tr[tr.length-1][1]*Math.exp(-(t-tHold)/tau)};
  (function step(now){const t=(now-t0)/1000,b=Math.max(0,bAt(Math.min(t,tEnd))),fr=Math.sqrt(b/bs);
-  const N=Math.max(12000,ss.N*Math.min(1.05,fr)),flow=(ss.m/0.15)*(t>tHold?0.25:Math.max(0.3,(1+b/14.7)/(1+bs/14.7))),wg=t<tHold&&b>=c.boost*0.97?ss.wg:0,rpm=t>tHold?Math.max(1500,c.rpm*0.5):c.rpm;
+  const N=Math.max(12000,ss.N*Math.min(1.05,fr)),flow=(ss.m/0.15)*(t>tHold?0.25:Math.max(0.3,(1+b/14.7)/(1+bs/14.7))),wg=t<tHold&&b>=c.boost*0.97?ss.wg:0,rpm=t>tHold?Math.max(800,c.rpm*0.5):c.rpm;
   if(viz)viz.set({N,flow,wg});SND.set(N,flow,wg,rpm);
-  $('r-boost').textContent=b.toFixed(1);$('r-boost2').textContent=t<tUp?'psi, floored at 3000 rpm, spooling up…':t<tHold?'psi, at full boost':'psi, throttle closed: blow-off and spin-down';
+  $('r-boost').textContent=b.toFixed(1);$('r-boost2').textContent=t<tUp?'psi, floored at '+LR+' rpm, spooling up…':t<tHold?'psi, at full boost':'psi, throttle closed: blow-off and spin-down';
   if(t>tHold&&!blown){blown=true;SND.blowoff()}
   if(t<tEnd)requestAnimationFrame(step);else{anim=null;$('v-floor').disabled=false;update()}})(t0)};
 {const dk=()=>document.documentElement.dataset.theme==='dark'||(document.documentElement.dataset.theme!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);let any=false;
@@ -1441,13 +1527,38 @@ $('v-floor').onclick=()=>{const c={...read(),rpm:3000},ss=steady(c,3000),sp=spoo
  if(any)$('vleg').hidden=false}
 const TRY={et:{et:'both'},bear:{bearing:'ball'},vgt:{vgt:true,mat:'tial'},h2:SOL.q6};
 document.querySelectorAll('[data-try]').forEach(b=>b.onclick=()=>{apply({...read(),...TRY[b.dataset.try]});window.scrollTo({top:0,behavior:RM.matches?'auto':'smooth'})});
+document.querySelectorAll('[data-mis]').forEach(b=>b.onclick=()=>{loadVeh(b.dataset.mis);$('mtabs').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'})});
 document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{setTab(b.dataset.go,true);$('tabs').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'})});
+// ---------- vehicle missions ----------
+const MV=['pickup','coupe','army'],MNAME={pickup:'Pickup truck',coupe:'Performance coupe',army:'Army truck'};let mact='pickup';
+$('mtabs').innerHTML=MV.map(v=>`<button role="tab" id="mtab-${v}" data-v="${v}"><b>${MNAME[v]}</b><span class="st" id="ms-${v}"></span></button>`).join('');
+function setM(v){mact=v;for(const k of MV){$('mtab-'+k).setAttribute('aria-selected',k===v);$('m-'+k).classList.toggle('on',k===v)}renderMis(read())}
+$('mtabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setM(b.dataset.v)});
+function drawMis(svg,pts,v){svg.innerHTML='';const W=svg.clientWidth||600,H=+svg.getAttribute('height'),h1=180,R=[MRS[v][0],MRS[v][MRS[v].length-1]],xt=MRS[v].filter((_,i)=>i%2===0);
+ const top=el('g',{},svg),bot=el('g',{transform:`translate(0,${h1})`},svg),bm=Math.max(20,...pts.map(p=>p.boost))+3;
+ let a=axes(top,W,h1,{l:40,r:14,t:24,b:26},R,[0,bm],'','Boost (psi)',xt,[0,5,10,15,20,25,30,35].filter(x=>x<=bm));
+ line(top,pts.map(p=>[a.X(p.r),a.Y(p.boost)]),{stroke:'var(--co)','stroke-width':3});pts.forEach(p=>el('circle',{cx:a.X(p.r),cy:a.Y(p.boost),r:3.5,fill:p.N>150000||p.surge||p.choke?'var(--hot)':'var(--co)'},top));
+ const tgt={pickup:[[2400,12,'12 psi by 2400']],coupe:[],army:[[1400,10,'10 psi at 1400']]}[v];for(const[x,y,l]of tgt){el('line',{x1:40,x2:W-14,y1:a.Y(y),y2:a.Y(y),stroke:'var(--hot)','stroke-dasharray':'4 4'},top);txt(top,a.X(x)+4,a.Y(y)-5,l,{style:'fill:var(--hot)'})}
+ const pm=Math.max(300,...pts.map(p=>p.brake/1000))*1.1,pt={pickup:285,coupe:285,army:205}[v];
+ let b=axes(bot,W,H-h1,{l:40,r:14,t:24,b:34},R,[0,pm],'Engine speed (rpm)','Power (kW)',xt,[0,100,200,300,400].filter(x=>x<=pm));
+ el('line',{x1:40,x2:W-14,y1:b.Y(pt),y2:b.Y(pt),stroke:'var(--hot)','stroke-dasharray':'4 4'},bot);txt(bot,W-14,b.Y(pt)-5,pt+' kW target',{'text-anchor':'end',style:'fill:var(--hot)'});
+ line(bot,pts.map(p=>[b.X(p.r),b.Y(p.brake/1000)]),{stroke:'var(--ink)','stroke-width':3})}
+function renderMis(c){for(const v of MV){const ok=MI[v](c).checks.every(x=>x[3]),s=$('ms-'+v);s.textContent=ok?'✓ passing':'not yet';s.className='st '+(ok?'ok':'no')}
+ const v=mact,r=MI[v](c),ok=r.checks.every(x=>x[3]),vd=$('mv-'+v);vd.className='verdict '+(ok?'ok':'no');const nf=r.checks.filter(x=>!x[3]).length;vd.textContent=ok?'Mission complete: every check passes':'Not yet: '+nf+' check'+(nf>1?'s':'')+' failing';
+ $('ml-'+v).hidden=c.veh===v;
+ const tb=$('mt-'+v);tb.innerHTML='';for(const[a,b,n,p]of r.checks){const tr=document.createElement('tr');for(const[t,cl]of[[a,''],[b,'r'],[n,''],[p?'Pass':'Fail','k '+(p?'ok':'no')]]){const td=document.createElement('td');td.textContent=t;if(cl)td.className=cl;tr.appendChild(td)}tb.appendChild(tr)}
+ drawMis($('mg-'+v),r.pts,v)}
+const loadVeh=v=>{apply({...read(),...VBASE[v]});setM(v)};
+document.querySelectorAll('[data-load]').forEach(b=>b.onclick=()=>{loadVeh(b.dataset.load);window.scrollTo({top:0,behavior:RM.matches?'auto':'smooth'})});
+document.querySelectorAll('.msol').forEach(b=>b.onclick=()=>{const v=b.dataset.v;apply({...read(),...VBASE[v],...MSOL[v]});setM(v);$('mtabs').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'start'})});
+const mro=new ResizeObserver(()=>renderMis(read()));mro.observe(document.querySelector('.mis'));
 // ---------- welcome tour ----------
 const TOUR=[
  {h:'Welcome to Spool School',p:'This lab lets you build a turbocharger, watch it run, and test it against six real design questions. The quick tour takes about a minute.'},
  {s:'#v3',alt:'#rig',h:'This is your turbo',p:'Drag to rotate, scroll or pinch to zoom, and tap any label to learn what a part does. Switch to “In the car” to see where the turbo sits in an engine bay, and turn on Heat map to see temperatures. Turn on Sound and press Floor it to hear it spool up.'},
  {s:'.ro',h:'Live readouts',p:'Boost, shaft speed, efficiency, surge margin, back pressure, power and lag update the moment you change anything. Orange text means you have broken a limit.'},
  {s:'.ctl',h:'Your design controls',p:'Every slider and checkbox changes the physics. After each change, a tip pops up in the corner telling you what to watch. Undo and Reset are at the top right.'},
+ {s:'.mis',h:'Vehicle missions',p:'Design a turbo for a pickup truck, a sports coupe or an army truck. Each one swaps in a real-size engine with its own requirements. You can also pick a vehicle at the top of the controls.'},
  {s:'.veh',h:'Turbos in real vehicles',p:'See where the turbo sits in a Toyota Tundra, a GR Supra and an Army LMTV, and which challenge each one connects to.'},
  {s:'.dat',h:'Real data',p:'A pressure log from a real turbo on a test bench. Press “Compare with theory” to see how the app’s physics model stacks up against it.'},
  {s:'.chs',h:'Six design challenges',p:'Each tab tests your current design and shows Pass or Fail for every check. Pass them all to answer “yes”. Every tab has the physics, a hint, and a working solution if you get stuck.'},
@@ -1472,6 +1583,7 @@ if(!toured)setTimeout(()=>tShow(0),700);
 
 // ---------- tips on change ----------
 const TIP={
+ veh:['Vehicle and engine','Swapping engines changes how much air and exhaust the turbo handles. Your design was reset to a starting turbo for this vehicle; its mission is in Vehicle missions.',['r-boost','r-p']],
  rpm:['Engine speed','More rpm means more exhaust flow. At low rpm the turbine may not reach your target; at high rpm the wastegate opens wider.',['r-boost','r-wg']],
  boost:['Boost target','A higher target means a higher pressure ratio: more shaft speed, hotter charge air and more power.',['r-n','r-p']],
  Tamb:['Outside air temperature','Hot air takes more compressor work for the same boost, so the shaft has to spin faster.',['r-n','r-eta']],
@@ -1496,7 +1608,7 @@ const TIP={
 let tipsOn=true,tipT=0;try{tipsOn=localStorage.getItem('spool-tips')!=='off'}catch(e){}
 const toast=$('toast');
 function tip(k){const t=TIP[k];if(!t||!tipsOn||ti>=0)return;
- const names=t[2].map(id=>$(id).closest('.row,.big').querySelector('span').textContent.replace(/ boost.*/,'Boost'));
+ const names=t[2].map(id=>id==='r-boost'?'Boost':$(id).closest('.row,.big').querySelector('span').textContent);
  $('to-h').textContent=t[0];$('to-p').textContent=t[1]+(names.length?' Watch: '+names.join(', ')+'.':'');toast.hidden=false;
  for(const id of t[2]){const r=$(id).closest('.row,.big');r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash')}
  clearTimeout(tipT);tipT=setTimeout(()=>toast.hidden=true,8000)}
@@ -1505,7 +1617,7 @@ $('to-x').onclick=()=>toast.hidden=true;
 $('to-off').onclick=()=>{tipsOn=false;toast.hidden=true;try{localStorage.setItem('spool-tips','off')}catch(e){}};
 toast.addEventListener('pointerenter',()=>clearTimeout(tipT));
 
-setTab(act,false);update();
+{const v0=read().veh;if(MV.includes(v0))mact=v0}setM(mact);setTab(act,false);update();
 }
 </script>
 </body>
