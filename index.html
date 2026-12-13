@@ -33,10 +33,9 @@ pre,.scroll{overflow-x:auto}
 <header class="strip"><div class="w"><h1>Spool School</h1><p>A hands-on turbocharger lab: build one, watch it run, and solve six design challenges.</p><button class="tour" id="tour-btn">Take the tour</button></div></header>
 
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;padding-block:24px 8px;align-items:start}
-@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;padding-block:20px 8px}
 #rig{width:100%;height:auto;display:block}
-.v3{position:relative;width:100%;aspect-ratio:16/11;border-radius:10px;background:radial-gradient(ellipse at 45% 40%,light-dark(#f4f6fb,#151c33),transparent 70%)}
+.v3{position:relative;width:100%;aspect-ratio:16/9;max-height:min(78vh,760px);min-height:320px;border-radius:10px;background:radial-gradient(ellipse at 45% 40%,light-dark(#f4f6fb,#151c33),transparent 70%)}
 .v3 canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab;border-radius:10px}
 .v3 canvas:active{cursor:grabbing}
 .lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -57,8 +56,11 @@ pre,.scroll{overflow-x:auto}
 #rig .lab{font:600 13px "Space Grotesk",sans-serif}
 #rig .sm{font-size:12px;fill:var(--mut)}
 .note{font-size:13px;color:var(--mut);margin:6px 0 0}
-.ro{border-top:3px solid var(--ink)}
-.ro .big{display:flex;align-items:baseline;gap:10px;padding:10px 0 6px;border-bottom:1px solid var(--rule)}
+.ro{border-top:3px solid var(--ink);display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));column-gap:28px}
+@media(max-width:600px){.v3{aspect-ratio:4/3}}
+.v3:fullscreen{max-height:none;aspect-ratio:auto;width:100vw;height:100vh;border-radius:0;background:var(--bg)}
+.v3:fullscreen canvas{border-radius:0}
+.ro .big{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:10px 0 6px;border-bottom:1px solid var(--rule)}
 .ro .big b{font:700 clamp(44px,6vw,64px)/1 "Space Grotesk",sans-serif;color:var(--co)}
 .ro .big span{color:var(--mut)}
 .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--rule);align-items:baseline}
@@ -72,7 +74,7 @@ pre,.scroll{overflow-x:auto}
 <section class="w hero" aria-label="Live turbocharger">
 <div>
 <div class="v3" id="v3" hidden><canvas id="gl" tabindex="0" aria-label="3D turbocharger. Drag to rotate, scroll or pinch to zoom, arrow keys to orbit."></canvas><div class="lbls" id="lbls"></div></div>
-<div class="vt" id="vt" hidden><div class="seg vseg" id="v-view" role="group" aria-label="View"><button data-v="close" aria-pressed="true">Close-up</button><button data-v="car" aria-pressed="false">In the car</button></div><label><input type="checkbox" id="v-heat">Heat map</label><label><input type="checkbox" id="v-cut" checked>Cutaway</label><label><input type="checkbox" id="v-air" checked>Airflow</label><label><input type="checkbox" id="v-lab" checked>Labels</label><button class="btn pri" id="v-floor">Floor it</button><button class="btn" id="v-snd" aria-pressed="false">Sound: off</button><button class="btn" id="v-home">Reset view</button><span class="note" style="margin:0">Drag to rotate, scroll to zoom, tap a label for details.</span></div>
+<div class="vt" id="vt" hidden><div class="seg vseg" id="v-view" role="group" aria-label="View"><button data-v="close" aria-pressed="true">Close-up</button><button data-v="car" aria-pressed="false">In the car</button></div><label><input type="checkbox" id="v-heat">Heat map</label><label><input type="checkbox" id="v-cut" checked>Cutaway</label><label><input type="checkbox" id="v-air" checked>Airflow</label><label><input type="checkbox" id="v-lab" checked>Labels</label><button class="btn pri" id="v-floor">Floor it</button><button class="btn" id="v-snd" aria-pressed="false">Sound: off</button><button class="btn" id="v-home">Reset view</button><button class="btn" id="v-fs">Full screen</button><span class="note" style="margin:0">Drag to rotate, scroll to zoom, tap a label for details.</span></div>
 <div class="legend" id="legend" hidden><span>Surface temperature</span><div class="lg"></div><div class="lt"><i>20 °C</i><i>60</i><i>190</i><i>400</i><i>700+ °C</i></div></div>
 <svg id="rig" viewBox="0 0 640 400" role="img" aria-label="Animated turbocharger: compressor on the left, turbine on the right, joined by the shaft">
 <defs>
@@ -1022,7 +1024,7 @@ function init(canvas,labelBox,opts={}){
  const NA=240,NE=200,TR=4,pts=new Float32Array((NA+NE)*TR*3),alp=new Float32Array((NA+NE)*TR);
  const pb=gl.createBuffer(),ab=gl.createBuffer();
  const rnd=[];for(let i=0;i<NA+NE;i++)rnd.push([Math.random(),Math.random(),Math.random(),Math.random()]);
- const HOME={close:{yaw:-0.62,pitch:0.3,dist:(canvas.clientWidth<500?400:325),tx:-6,ty:-8,tz:0},car:{yaw:-0.62,pitch:0.6,dist:(canvas.clientWidth<500?2400:1600),tx:30,ty:40,tz:200}};
+ const HOME={close:{yaw:-0.62,pitch:0.3,dist:(canvas.clientWidth<500?380:300),tx:-6,ty:-8,tz:0},car:{yaw:-0.62,pitch:0.6,dist:(canvas.clientWidth<500?2400:1600),tx:30,ty:40,tz:200}};
  const cam={...HOME.close};let home=HOME.close;
  const ZL={close:[200,800],car:[900,5200]};
  const Mt=()=>st.view==='car'?M4.mul(M4.tr(...TURBO_IN_CAR.t),M4.sc(TURBO_IN_CAR.s)):M4.id();
@@ -1289,6 +1291,8 @@ try{viz=Turbo3D.init($('gl'),$('lbls'),{dark:()=>document.documentElement.datase
 if(viz){$('v3').hidden=false;$('vt').hidden=false;$('rig').style.display='none';
  if(innerWidth<600){$('v-lab').checked=false;viz.opt('labels',false)}
  $('v-cut').onchange=e=>viz.opt('cut',e.target.checked);
+ $('v-fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await $('v3').requestFullscreen()}catch(e){$('v-fs').textContent='Full screen unavailable here';$('v-fs').disabled=true}};
+ document.addEventListener('fullscreenchange',()=>{$('v-fs').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
  $('v-heat').onchange=e=>{viz.opt('thermal',e.target.checked);$('legend').hidden=!e.target.checked};
  $('v-view').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('v-view').children)x.setAttribute('aria-pressed',x===b);viz.opt('view',b.dataset.v)});$('v-air').onchange=e=>viz.opt('air',e.target.checked);$('v-lab').onchange=e=>viz.opt('labels',e.target.checked);$('v-home').onclick=()=>viz.reset()}
 else requestAnimationFrame(tick);
