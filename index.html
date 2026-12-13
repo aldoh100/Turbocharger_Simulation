@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b1020,#e8ecf8);--mut:light-dark(#4a5368,#9aa3ba);--zone:light-dark(#eef2ff,#121933);--rule:light-dark(#d4dbef,#263055);--co:light-dark(#1240e0,#5b7fff);--hot:light-dark(#e4470f,#ff7a3d);--steel:light-dark(#8b95ab,#5c6680);--card:light-dark(#fff,#0e1426)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b1020,#e8ecf8);--mut:light-dark(#4a5368,#9aa3ba);--zone:light-dark(#eef2ff,#121933);--rule:light-dark(#d4dbef,#263055);--co:light-dark(#1240e0,#5b7fff);--hot:light-dark(#e4470f,#ff7a3d);--steel:light-dark(#8b95ab,#5c6680);--card:light-dark(#fff,#0e1426);--bad:light-dark(#c8102e,#ff6464)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -70,6 +70,11 @@ pre,.scroll{overflow-x:auto}
 .bar i{position:absolute;inset:0 auto 0 0;background:var(--co);border-radius:4px}
 .bar i.over{background:var(--hot)}
 .warn{color:var(--hot)!important;font-weight:600}
+.row.bad,.big.bad{background:light-dark(#fff1f1,#2b0e12);box-shadow:inset 4px 0 0 var(--bad);padding-inline:12px;border-radius:6px}
+.row.bad>b,.big.bad>b{color:var(--bad)!important}
+.why{grid-column:1/-1;flex-basis:100%;display:flex;gap:8px;align-items:flex-start;color:var(--bad);font-size:13.5px;font-weight:600;line-height:1.4;margin-top:2px}
+.why svg{flex:none;margin-top:1px}.why[hidden]{display:none}
+.bar i.over{background:var(--bad)}
 </style>
 <section class="w hero" aria-label="Live turbocharger">
 <div>
@@ -536,9 +541,10 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .toast[hidden]{display:block;opacity:0;transform:translateY(12px);pointer-events:none}
 .toast b{display:block;font:600 15px "Space Grotesk",sans-serif;margin-bottom:2px}
 .toast .tb{display:flex;gap:4px;justify-content:flex-end;margin-top:6px}
+.toast button.again{opacity:1;font-weight:600;text-decoration:none;border:1px solid currentColor;border-radius:6px;padding:0 10px;margin-right:auto}
 .toast button{border:0;background:none;color:inherit;opacity:.75;cursor:pointer;min-height:36px;padding:0 8px;font-size:13px;text-decoration:underline}
-@keyframes fl{0%,100%{background:transparent}25%,70%{background:light-dark(#ffe6d9,#3a1c10)}}
-.flash{animation:fl 2.2s ease}
+@keyframes fl{0%,100%{background:transparent;box-shadow:none}30%,70%{background:light-dark(#ffe3d1,#3d1d0e);box-shadow:0 0 0 3px var(--hot)}}
+.flash{animation:fl 1.7s ease 3;border-radius:6px}
 </style>
 <div class="tback" id="tback" hidden></div>
 <style>
@@ -569,7 +575,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 <div id="cmp-ex" class="ex" style="margin-top:12px;font-size:15px"></div>
 </div></div></div></div>
 <div class="tcard" id="tcard" role="dialog" aria-modal="true" aria-labelledby="t-h" hidden><h3 id="t-h"></h3><p id="t-p"></p><div class="row2"><div class="dots" id="t-dots"></div><button class="skip" id="t-skip">Skip tour</button><button class="btn" id="t-back">Back</button><button class="btn pri" id="t-next">Next</button></div></div>
-<div class="toast" id="toast" role="status" hidden><b id="to-h"></b><span id="to-p"></span><div class="tb"><button id="to-off">Turn off tips</button><button id="to-x">Close</button></div></div>
+<div class="toast" id="toast" role="status" hidden><b id="to-h"></b><span id="to-p"></span><div class="tb"><button id="to-show" class="again">Flash them again</button><button id="to-off">Turn off tips</button><button id="to-x">Close</button></div></div>
 <script>
 // ---- Turbo physics model (simplified, 0-D) ----
 const P0=101.325,PSI=6.894757,CP=1005,KX=0.2857,SIG=0.72,KT=20,EMOT=10;
@@ -890,6 +896,9 @@ function build(cfg){
  return G}
 
 // ---------- car / engine bay ----------
+const bez=(P,t)=>{const s=1-t;return[0,1,2].map(i=>s*s*s*P[0][i]+3*s*s*t*P[1][i]+3*s*t*t*P[2][i]+t*t*t*P[3][i])};
+const lin=(a,b)=>[a,V.add(a,V.mul(V.sub(b,a),1/3)),V.add(a,V.mul(V.sub(b,a),2/3)),b];
+let CARPATHS=[];
 const TURBO_IN_CAR={t:[90,130,245],s:1.1};
 function helix(c,R,r,y0,y1,turns){return surf(turns*40,10,(u,v)=>{const a=u*turns*TAU,y=y0+(y1-y0)*u,p=[c[0]+R*Math.cos(a),y,c[2]+R*Math.sin(a)],d=V.norm([-R*Math.sin(a)*turns*TAU,y1-y0,R*Math.cos(a)*turns*TAU]),n1=V.norm([Math.cos(a),0,Math.sin(a)]),n2=V.cross(d,n1),b=v*TAU;return V.add(p,V.add(V.mul(n1,r*Math.cos(b)),V.mul(n2,r*Math.sin(b))))})}
 function wheel(cx){const sd=cx<0?-1:1,o=[cx,-330,80],ax=[sd,0,0];
@@ -905,17 +914,21 @@ function buildCar(){const C={},T=TURBO_IN_CAR,Mt=M4.mul(M4.tr(...T.t),M4.sc(T.s)
  C.pulley={m:merge(cyl([-300,-120,40],[-1,0,0],40,70,40),cyl([-300,80,60],[-1,0,0],30,45,32),cyl([-300,40,-80],[-1,0,0],30,38,32)),mat:'steel',tf:2};
  const run=[];for(let i=0;i<4;i++){const x=-195+i*130;run.push(bezTube([[x,230,-140],[x,260,-210],[x,310,-250],[x,300,-280]],22,20,12))}
  C.intake={m:merge(box([0,300,-300],[300,45,40]),...run,cyl([300,300,-300],[1,0,0],60,45,28)),mat:'plastic',tf:7};
- const fl=tp([29,-54,-62]),em=[];for(let i=0;i<4;i++){const x=-195+i*130;em.push(bezTube([[x,220,145],[x,215,200],[fl[0]-20+i*10,fl[1]+90,fl[2]+10],[fl[0],fl[1]+8,fl[2]]],17,30,12))}
- C.manifold={m:merge(...em),mat:'castIron',tf:3,hot:1};
+ const fl=tp([29,-54,-62]),col=[fl[0],-30,fl[2]-2],em=[],P=[];CARPATHS=[];
+ for(let i=0;i<4;i++){const x=-195+i*130,R=[[x,220,152],[x,120,162],[col[0]+(x-col[0])*0.35,-40,col[2]],[col[0]+(i-1.5)*8,col[1]-4,col[2]]];em.push(bezTube(R,17,30,12));P.push({P:R,k:'exh'})}
+ const up=[col,V.add(col,[0,30,0]),V.add(fl,[0,-40,0]),V.add(fl,[0,-4,0])];em.push(bezTube(up,26,20,14),xform(lathe([[0,0],[0,34],[30,30],[30,0]],24),frame(V.add(col,[0,-14,0]),[0,1,0])));P.push({P:up,k:'exh'});
+ C.manifold={m:merge(...em),mat:'castIron',tf:3,hot:1};CARPATHS.push(...P);
  C.trans={m:xform(lathe([[0,0],[0,230],[60,232],[130,190],[300,150],[320,120],[320,0]],60),M4.tr(300,-90,-30)),mat:'trans',tf:9,tc:85};
  C.rad={m:merge(box([0,-90,450],[340,150,18]),box([-352,-90,450],[12,155,26]),box([352,-90,450],[12,155,26])),mat:'radiator',tf:9,tc:90,fins:1};
  C.ic={m:merge(box([0,-260,540],[360,70,22]),box([-380,-260,540],[20,80,30]),box([380,-260,540],[20,80,30])),mat:'intercooler',tf:4,fins:1};
  C.fan={m:merge(xform(lathe([[0,170],[0,190],[30,190],[30,170]],48),frame([0,-90,415],[0,0,-1])),xform(lathe([[0,0],[0,40],[20,40],[20,0]],24),frame([0,-90,415],[0,0,-1]))),mat:'plastic'};
- const cOut=tp([-42,74,-57]),cIn=tp([-106,0,0]),tOut=tp([92,0,0]);
- C.hot={m:bezTube([cOut,V.add(cOut,[0,110,0]),[-430,330,230],[-400,-260,540]],30,48,16),mat:'pipeHot',tf:5};
- C.cold={m:bezTube([[400,-260,540],[470,120,520],[470,380,-20],[300,300,-240]],30,48,16),mat:'pipeCold',tf:6};
- C.air={m:merge(bezTube([[-400,240,290],[-260,250,300],[cIn[0]-140,cIn[1],cIn[2]],cIn],32,40,16),box([-470,240,290],[80,60,110])),mat:'plastic',tf:7};
- C.down={m:bezTube([tOut,V.add(tOut,[90,0,0]),[300,-300,260],[320,-420,-500]],36,48,16),mat:'steel',tf:8};
+ const cOut=tp([-42,74,-57]),cIn=tp([-106,0,0]),tOut=tp([92,0,0]),hotP=[cOut,V.add(cOut,[0,110,0]),[-430,330,230],[-400,-260,540]],airP=[[-400,240,290],[-260,250,300],[cIn[0]-140,cIn[1],cIn[2]],cIn],downP=[tOut,V.add(tOut,[90,0,0]),[300,-300,260],[320,-420,-500]];
+ C.hot={m:bezTube(hotP,30,48,16),mat:'pipeHot',tf:5};
+ const coldP=[[400,-260,540],[470,120,520],[520,330,-300],[362,300,-300]];C.cold={m:bezTube(coldP,30,48,16),mat:'pipeCold',tf:6};
+ C.air={m:merge(bezTube(airP,32,40,16),box([-470,240,290],[80,60,110])),mat:'plastic',tf:7};
+ C.down={m:bezTube(downP,36,48,16),mat:'steel',tf:8};
+ CARPATHS.push({P:lin([-540,240,290],[-400,240,290]),k:'air'},{P:airP,k:'air'},{P:hotP,k:'hot'},{P:lin([-380,-260,540],[380,-260,540]),k:'ic'},{P:coldP,k:'cool'},{P:lin([360,300,-300],[-260,300,-300]),k:'cool'},{P:downP,k:'exh'});
+ for(let i=0;i<4;i++){const x=-195+i*130;CARPATHS.push({P:[[x,300,-300],[x,310,-250],[x,260,-210],[x,230,-140]],k:'cool'})}
  for(const sx of[-1,1]){const x=sx*660,w=wheel(sx*780);
   C['tire'+sx]={m:w.tire,mat:'tire'};C['rim'+sx]={m:w.rim,mat:'alu'};C['disc'+sx]={m:w.disc,mat:'steel'};
   C['strut'+sx]={m:merge(cyl([x,-260,80],[0,1,0],520,26,20),cyl([x,180,80],[0,1,0],90,40,24)),mat:'steel'};
@@ -1010,7 +1023,7 @@ function init(canvas,labelBox,opts={}){
  const P=prog(VS,FS),PP=prog(PVS,PFS),PS=prog(SVS,SFS),PB=prog(BVS,BFS),PG=prog(VS,GFS);
  const buf=a=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return b};
  let meshes={},G=null,geoKey='';
- let car=null;const st={view:'close',thermal:false,T1:25,T2:120,T3:900,T4:720,N:0,flow:0.5,wg:0,T3:1100,rpm:5500,boost:15,cs:1,cut:true,air:true,labels:true};
+ let car=null,cpaths=null;const st={view:'close',thermal:false,T1:25,T2:120,T3:900,T4:720,N:0,flow:0.5,wg:0,T3:1100,rpm:5500,boost:15,cs:1,cut:true,air:true,labels:true};
  function rebuild(cfg){const key=JSON.stringify(cfg);if(key===geoKey)return;geoKey=key;
   for(const k in meshes){gl.deleteBuffer(meshes[k].bp);gl.deleteBuffer(meshes[k].bn)}meshes={};G=build(cfg);
   for(const k in G){const g=G[k];if(!g||!g.m||!g.mat)continue;meshes[k]={...g,bp:buf(g.m.p),bn:buf(g.m.n),cnt:g.m.p.length/3}}}
@@ -1126,7 +1139,17 @@ function init(canvas,labelBox,opts={}){
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.useProgram(PP.p);gl.uniformMatrix4fv(PP.U.VP,false,VP);
    gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,pts,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(PP.ap);gl.vertexAttribPointer(PP.ap,3,gl.FLOAT,false,0,0);
    gl.bindBuffer(gl.ARRAY_BUFFER,ab);gl.bufferData(gl.ARRAY_BUFFER,alp,gl.DYNAMIC_DRAW);gl.enableVertexAttribArray(PP.aa);gl.vertexAttribPointer(PP.aa,1,gl.FLOAT,false,0,0);
-   gl.uniform1f(PP.U.sz,st.view==='car'?11:4.2);gl.uniform3fv(PP.U.col,[.35,.6,1.]);gl.drawArrays(gl.POINTS,0,NA*TR);
+   gl.uniform1f(PP.U.sz,st.view==='car'?11:4.2);
+   if(st.view==='car'&&CARPATHS.length){const fl2=Math.max(0.15,Math.min(1.6,st.flow)),pulse=1+0.45*Math.sin(tt*st.rpm/60*2*TAU);
+    if(!cpaths){cpaths=CARPATHS.map(p=>{let L=0,q=bez(p.P,0);for(let i=1;i<=20;i++){const r=bez(p.P,i/20);L+=Math.hypot(...V.sub(r,q));q=r}return{...p,L,ph:Array.from({length:Math.max(6,Math.round(L/45))},()=>[Math.random(),Math.random(),Math.random()])}})}
+    gl.disable(gl.DEPTH_TEST);gl.uniform1f(PP.U.sz,27);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    const grp={air:[],cool:[],hot:[],ic:[],exh:[]};
+    for(const p of cpaths){const sp=(p.k==='exh'?1.4*pulse:1)*fl2*dt*340/p.L;for(const ph of p.ph){if(motion)ph[0]=(ph[0]+sp)%1;for(let k=0;k<3;k++){const t=(ph[0]-k*0.012+1)%1,q=bez(p.P,t),j=14;grp[p.k].push(q[0]+(ph[1]-.5)*j,q[1]+(ph[2]-.5)*j,q[2]+(ph[1]-ph[2])*j*.5,(1-k/3)*(t<0.04?t/0.04:1)*(t>0.96?(1-t)/0.04:1))}}}
+    for(const[ks,col]of[[['air','cool'],[.08,.38,1]],[['ic'],[.2,.55,1]],[['hot'],[1,.62,0]],[['exh'],[.95,.22,0]]]){const a=[].concat(...ks.map(k=>grp[k])),n=a.length/4;if(!n)continue;const P3=new Float32Array(n*3),A1=new Float32Array(n);for(let i=0;i<n;i++){P3[i*3]=a[i*4];P3[i*3+1]=a[i*4+1];P3[i*3+2]=a[i*4+2];A1[i]=a[i*4+3]}
+     gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,P3,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(PP.ap,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,ab);gl.bufferData(gl.ARRAY_BUFFER,A1,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(PP.aa,1,gl.FLOAT,false,0,0);
+     gl.uniform3fv(PP.U.col,col);gl.drawArrays(gl.POINTS,0,n)}
+    gl.enable(gl.DEPTH_TEST);gl.uniform1f(PP.U.sz,11);gl.blendFunc(gl.ONE,gl.ONE);
+    gl.bindBuffer(gl.ARRAY_BUFFER,pb);gl.bufferData(gl.ARRAY_BUFFER,pts,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(PP.ap,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,ab);gl.bufferData(gl.ARRAY_BUFFER,alp,gl.DYNAMIC_DRAW);gl.vertexAttribPointer(PP.aa,1,gl.FLOAT,false,0,0)}gl.uniform3fv(PP.U.col,[.35,.6,1.]);gl.drawArrays(gl.POINTS,0,NA*TR);
    gl.uniform3fv(PP.U.col,[1.,.48,.15]);gl.drawArrays(gl.POINTS,NA*TR,NE*TR);
    gl.disableVertexAttribArray(PP.aa);gl.depthMask(true)}
   gl.disable(gl.BLEND);
@@ -1402,7 +1425,7 @@ $('d-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)
  const t=rows.map(r=>+r[0]),dt=(t[t.length-1]-t[0])/(t.length-1)/1000;D=analyze(rows.map(r=>+r[2]),dt);renderData(f.name);$('d-msg').textContent=rows.length+' samples loaded.'}
  catch(_){$('d-msg').textContent='Couldn’t read that file. It needs lines of ms, mA, psi.'}});
 // ---------- theory vs measured ----------
-function theory(Dmm,ts=0,dt=0.002){const c={...read(),D:Dmm},P0p=14.696,PR=1+D.P/P0p,T1=c.Tamb+273.15,e=0.70,dh=1005*T1*(PR**0.2857-1)/e,U=Math.sqrt(dh/0.72),ws=U/(Dmm/2000);
+function theory(Dmm,ts=0,dt=0.002){const c={...DEF,D:Dmm},P0p=14.696,PR=1+D.P/P0p,T1=c.Tamb+273.15,e=0.70,dh=1005*T1*(PR**0.2857-1)/e,U=Math.sqrt(dh/0.72),ws=U/(Dmm/2000);
  const Wcs=0.5*mch(c,Dmm)*dh,fr=w=>fric(c,w*60/(2*Math.PI)),I=inertia({...c,two:false}),tq=2*(Wcs+fr(ws))/ws,tw=w=>tq*Math.max(0,1-w/(2*ws));
  const t0=D.t0,tc=D.off+0.05,T=[],B=[];let w=50,t=t0-1,f=0;
  while(t<D.off+9){const tgt=t>=t0&&t<tc?1:0;f=ts>0?f+(tgt-f)*Math.min(1,dt/ts):tgt;const Wc=Wcs*(w/ws)**3,acc=(f*tw(w)*w-Wc-fr(w))/(I*w);w=Math.max(30,w+acc*dt);t+=dt;
@@ -1427,7 +1450,7 @@ function drawCmp(){const th=theory(cmpD,cmpS);$('cmp-Do').textContent=cmpD+' mm'
 function fitCmp(){let best=null;for(let d=34;d<=100;d+=2)for(let k=0;k<=30;k++){const ts=k*0.05,th=theory(d,ts,0.004),err=((th.rise-D.rise)/D.rise)**2+((th.f10-D.f10)/D.f10)**2+0.5*((th.tau-D.tauD)/D.tauD)**2;if(!best||err<best.e)best={d,ts,e:err}}
  cmpD=best.d;cmpS=best.ts;$('cmp-D').value=cmpD;$('cmp-S').value=cmpS;drawCmp();$('cmp-fitmsg').textContent='Best fit: a '+cmpD+' mm wheel with an air supply that builds and bleeds off in about '+cmpS.toFixed(2)+' s. Treat these as “equivalent” values: bearings, housing and plumbing all affect the timing too.'}
 let cmpLast=null;
-$('cmp-open').onclick=()=>{cmpLast=document.activeElement;cmpD=read().D;cmpS=0;$('cmp-S').value=0;$('cmp-D').value=cmpD;$('cmp-fitmsg').textContent='Starts with your design’s wheel diameter and an instant air supply. Move the sliders, or let the app fit both.';$('cmp').hidden=false;drawCmp();$('cmp-x').focus()};
+$('cmp-open').onclick=()=>{cmpLast=document.activeElement;cmpD=DEF.D;cmpS=0;$('cmp-S').value=0;$('cmp-D').value=cmpD;$('cmp-fitmsg').textContent='Uses the baseline rotor (Inconel wheel, journal bearings) and starts with a 44 mm wheel and an instant air supply. Move the sliders, or let the app fit both.';$('cmp').hidden=false;drawCmp();$('cmp-x').focus()};
 const cmpClose=()=>{$('cmp').hidden=true;cmpLast&&cmpLast.focus()};
 $('cmp-x').onclick=cmpClose;$('cmp').addEventListener('click',e=>{if(e.target.id==='cmp')cmpClose()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cmp').hidden)cmpClose()});
@@ -1463,17 +1486,25 @@ function update(){const c=read();
  $('h2box').classList.toggle('off',c.fuel!=='hydrogen');for(const k of ['lam','inj','bf','seals','cond'])$('c-'+k).disabled=c.fuel!=='hydrogen';
  const s=steady(c,c.rpm),lim=150000;
  $('r-boost').textContent=s.boost.toFixed(1);
- $('r-boost2').textContent=s.boost<c.boost-0.2?`psi of ${c.boost} target (turbine can’t keep up at ${c.rpm} rpm)`:`psi boost, target ${c.boost}`;
- $('r-boost2').classList.toggle('warn',s.boost<c.boost-0.2);
+ const WARN='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 2.5 1.5 21h21z" fill="currentColor"/><path d="M12 9.5v5M12 17.6v.2" stroke="var(--bg)" stroke-width="2.4" stroke-linecap="round"/></svg>';
+ const flag=(id,msg)=>{const r=$(id).closest('.row,.big');let w=r.querySelector('.why');if(!w){w=document.createElement('div');w.className='why';r.appendChild(w)}r.classList.toggle('bad',!!msg);w.hidden=!msg;if(msg)w.innerHTML=WARN+'<span>Caution: '+msg+'</span>'};
+ const short=s.boost<c.boost-0.2;
+ $('r-boost2').textContent=short?`psi of ${c.boost} psi target`:`psi boost, target ${c.boost}`;
+ flag('r-boost',short?`target not reached. At ${c.rpm} rpm there isn’t enough exhaust energy to spin the compressor fast enough. Raise engine speed, use a smaller turbine A/R or VGT, or lower the target.`:null);
  $('r-n').textContent=Math.round(s.N/1000)+'k rpm';const nb=$('r-nb');nb.style.width=Math.min(100,s.N/lim/1.2*100)+'%';nb.classList.toggle('over',s.N>lim);
- $('r-n2').textContent=s.N>lim?'Over the 150k rpm limit: wheel and bearing at risk':'Limit 150k rpm · tip speed '+Math.round(s.U)+' m/s';$('r-n2').classList.toggle('warn',s.N>lim);
- $('r-eta').textContent=(s.eta*100).toFixed(1)+'%';$('r-eta2').textContent=s.choke?'Choking: airflow near sonic at the inducer':'Charge air leaves the compressor at '+Math.round(s.T2-273)+' °C, '+Math.round(s.Tm-273)+' °C after the intercooler';$('r-eta2').classList.toggle('warn',s.choke);
- const sm=$('r-sm');sm.textContent=s.boost<1?'n/a':s.surge?'SURGE':(s.sm*100).toFixed(0)+'%';sm.classList.toggle('warn',s.surge||s.sm<0.1&&s.boost>=1);
- $('r-bp').textContent=s.bp.toFixed(2);$('r-bp').classList.toggle('warn',s.bp>1.3);
+ $('r-n2').textContent='Limit 150k rpm · tip speed '+Math.round(s.U)+' m/s';
+ flag('r-n',s.N>lim?'over the 150,000 rpm limit. At this speed the compressor wheel could burst or the bearings fail. Try a bigger compressor wheel (same tip speed at lower rpm), a lower boost target, or a design with higher efficiency.':null);
+ $('r-eta').textContent=(s.eta*100).toFixed(1)+'%';$('r-eta2').textContent='Charge air leaves the compressor at '+Math.round(s.T2-273)+' °C, '+Math.round(s.Tm-273)+' °C after the intercooler';
+ flag('r-eta',s.choke?'the compressor is choking. Air in the inlet is close to the speed of sound, so it can’t flow any faster and efficiency collapses. Use a bigger compressor wheel or a vaneless diffuser.':null);
+ const sm=$('r-sm');sm.textContent=s.boost<1?'n/a':s.surge?'SURGE':(s.sm*100).toFixed(0)+'%';
+ flag('r-sm',s.boost<1?null:s.surge?'the compressor is in surge. There’s too little airflow for this pressure ratio, so air flows backward through the wheel and the turbo pulses. Try a ported shroud, a smaller compressor wheel, or less boost at this rpm.':s.sm<0.1?'too close to surge (below 10%). A small change in throttle could push the compressor into flow reversal. Try a ported shroud or a smaller compressor wheel.':null);
+ $('r-bp').textContent=s.bp.toFixed(2);
+ flag('r-bp',s.bp>1.3?'exhaust back pressure is too high. The turbine is restricting the exhaust, so the engine wastes power pushing it out and runs hotter. Try a larger turbine A/R or variable geometry.':null);
  $('r-wg').textContent=(s.wg*100).toFixed(0)+'%';$('r-wg2').textContent=s.rec>0?'Generator absorbing '+kw(s.rec)+' that would otherwise go out the wastegate':s.wg>0.01?'Dumping '+kw(s.wgLoss)+' of turbine power the compressor doesn’t need':'Closed: all exhaust goes through the turbine';
  $('r-p').textContent=Math.round(s.brake/1000)+' kW';$('r-p2').textContent=Math.round(s.brake/745.7)+' hp at '+c.rpm+' rpm'+(s.elec>0?' · plus '+kw(s.elec)+' electric':'');
  $('r-lagl').textContent='Turbo lag at '+E.lagR+' rpm';$('r-pl').textContent=E.nT>1?'Engine power (both turbos)':'Engine power';
- const sp=spool(c,E.lagR);$('r-lag').textContent=sp.t90==null?'never':sp.t90.toFixed(2)+' s';$('r-lag').classList.toggle('warn',sp.t90==null);
+ const sp=spool(c,E.lagR);$('r-lag').textContent=sp.t90==null?'never':sp.t90.toFixed(2)+' s';
+ flag('r-lag',sp.t90==null?`the turbo never reaches 90% of your ${c.boost} psi target at ${E.lagR} rpm. The exhaust at that speed can’t drive it that hard. Try a smaller turbine A/R, twin-scroll, VGT, electric assist, or a lower target.`:null);
  if(!anim)SND.set(s.N,s.m/0.15,s.wg,c.rpm);
  if(viz){const[a0,a1]=arRange(c);viz.set({...(anim?{}:{N:s.N,flow:s.m/0.15,wg:s.wg}),T1:c.Tamb,T2:s.T2-273.15,T3:s.T3-273.15,T4:s.T3-273.15-130,T3:s.T3,rpm:c.rpm,cs:Math.max(0.85,Math.min(1.3,c.D/44)),geo:{AR:c.AR,twin:c.twin,vgt:c.vgt,vane:c.vgt?Math.round((0.25+0.9*(s.ar-a0)/((a1-a0)||1))*10)/10:0.5,tial:c.mat==='tial',et:c.et}})}
  spinN=s.N;flow=s.m*4;wgf.setAttribute('transform',`rotate(${-s.wg*80})`);tg.setAttribute('opacity',(0.12+Math.max(0,(s.T3-700)/600)*0.6).toFixed(2));
@@ -1560,7 +1591,7 @@ const mro=new ResizeObserver(()=>renderMis(read()));mro.observe(document.querySe
 const TOUR=[
  {h:'Welcome to Spool School',p:'This lab lets you build a turbocharger, watch it run, and test it against six real design questions. The quick tour takes about a minute.'},
  {s:'#v3',alt:'#rig',h:'This is your turbo',p:'Drag to rotate, scroll or pinch to zoom, and tap any label to learn what a part does. Switch to “In the car” to see where the turbo sits in an engine bay, and turn on Heat map to see temperatures. Turn on Sound and press Floor it to hear it spool up.'},
- {s:'.ro',h:'Live readouts',p:'Boost, shaft speed, efficiency, surge margin, back pressure, power and lag update the moment you change anything. Orange text means you have broken a limit.'},
+ {s:'.ro',h:'Live readouts',p:'Boost, shaft speed, efficiency, surge margin, back pressure, power and lag update the moment you change anything. A row that turns red with a caution sign means you’ve broken a limit, and it tells you why and what to try.'},
  {s:'.ctl',h:'Your design controls',p:'Every slider and checkbox changes the physics. After each change, a tip pops up in the corner telling you what to watch. Undo and Reset are at the top right.'},
  {s:'.mis',h:'Vehicle missions',p:'Design a turbo for a pickup truck, a sports coupe or an army truck. Each one swaps in a real-size engine with its own requirements. You can also pick a vehicle at the top of the controls.'},
  {s:'.veh',h:'Turbos in real vehicles',p:'See where the turbo sits in a Toyota Tundra, a GR Supra and an Army LMTV, and which challenge each one connects to.'},
@@ -1609,15 +1640,19 @@ const TIP={
  bf:['Backfire protection','Hydrogen hardware. The hydrogen challenge requires it; it doesn’t change the numbers.',[]],
  seals:['Seals and crankcase ventilation','Hydrogen hardware. The hydrogen challenge requires it; it doesn’t change the numbers.',[]],
  cond:['Condensate-resistant housing','Hydrogen exhaust is full of water vapour. The hydrogen challenge requires this part; it doesn’t change the numbers.',[]]};
-let tipsOn=true,tipT=0;try{tipsOn=localStorage.getItem('spool-tips')!=='off'}catch(e){}
+let tipsOn=true,tipT=0,lastTip=[];try{tipsOn=localStorage.getItem('spool-tips')!=='off'}catch(e){}
 const toast=$('toast');
 function tip(k){const t=TIP[k];if(!t||!tipsOn||ti>=0)return;
  const names=t[2].map(id=>id==='r-boost'?'Boost':$(id).closest('.row,.big').querySelector('span').textContent);
- $('to-h').textContent=t[0];$('to-p').textContent=t[1]+(names.length?' Watch: '+names.join(', ')+'.':'');toast.hidden=false;
+ const ro=document.querySelector('.ro').getBoundingClientRect(),vis=ro.bottom>60&&ro.top<innerHeight-60;
+ $('to-h').textContent=t[0];$('to-p').textContent=t[1]+(names.length?(vis?' Look at the flashing readouts: ':' Scroll up to the flashing readouts: ')+names.join(', ')+'.':'');$('to-show').hidden=!names.length;lastTip=t[2];toast.hidden=false;
  for(const id of t[2]){const r=$(id).closest('.row,.big');r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash')}
- clearTimeout(tipT);tipT=setTimeout(()=>toast.hidden=true,8000)}
+ clearTimeout(tipT);tipT=setTimeout(()=>toast.hidden=true,12000)}
 document.querySelector('.ctl').addEventListener('change',e=>{const k=(e.target.id||'').replace(/^c-/,'');tip(k)});
 $('to-x').onclick=()=>toast.hidden=true;
+$('to-show').onclick=()=>{const ro=document.querySelector('.ro').getBoundingClientRect();if(ro.bottom<60||ro.top>innerHeight-60)document.querySelector('.ro').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'});
+ for(const id of lastTip){const r=$(id).closest('.row,.big');r.classList.remove('flash');void r.offsetWidth;r.classList.add('flash')}
+ clearTimeout(tipT);tipT=setTimeout(()=>toast.hidden=true,12000)};
 $('to-off').onclick=()=>{tipsOn=false;toast.hidden=true;try{localStorage.setItem('spool-tips','off')}catch(e){}};
 toast.addEventListener('pointerenter',()=>clearTimeout(tipT));
 
